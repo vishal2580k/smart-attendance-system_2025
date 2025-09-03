@@ -1,0 +1,148 @@
+
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Smart Attendance MVP</title>
+  <style>
+    body { font-family: system-ui, Arial, sans-serif; max-width: 860px; margin: 24px auto; padding: 0 16px; }
+    video, canvas { width: 320px; height: 240px; border-radius: 12px; border: 1px solid #ddd; }
+    .row { display:flex; gap:20px; align-items:flex-start; flex-wrap: wrap; }
+    button { padding: 10px 16px; border-radius: 10px; border: 1px solid #ccc; cursor: pointer; }
+    .log { white-space: pre-wrap; background: #f7f7f9; padding: 12px; border-radius: 8px; }
+    label { display:block; margin: 8px 0 4px; }
+    input[type=text] { padding:8px; border:1px solid #ccc; border-radius:8px; }
+  </style>
+</head>
+<body>
+  <h1>Smart Attendance (Face + Voice + Anti-Spoofing)</h1>
+  <p>1) <b>Enroll</b> your face and voice for a user_id. 2) Then try <b>Verify</b> using Face/Voice/Fusion.</p>
+
+  <label>User ID</label>
+  <input id="userId" type="text" value="demo" />
+
+  <div class="row" style="margin-top:12px;">
+    <div>
+      <video id="video" autoplay playsinline></video><br/>
+      <button id="capture">Capture Frame</button>
+      <canvas id="canvas" width="320" height="240" style="display:none;"></canvas>
+    </div>
+    <div>
+      <button id="rec">Start Voice Recording</button>
+      <button id="stop" disabled>Stop</button>
+      <audio id="playback" controls></audio>
+    </div>
+  </div>
+
+  <div class="row" style="margin-top:16px;">
+    <div>
+      <h3>Enroll</h3>
+      <button id="enrollFace">Enroll Face</button>
+      <button id="enrollVoice">Enroll Voice</button>
+    </div>
+    <div>
+      <h3>Verify</h3>
+      <button id="verifyFace">Verify Face</button>
+      <button id="verifyVoice">Verify Voice</button>
+      <button id="verifyFusion">Verify Fusion</button>
+    </div>
+  </div>
+
+  <h3>Logs</h3>
+  <div id="log" class="log"></div>
+
+<script>
+const log = (msg) => { document.getElementById('log').textContent += (msg + "\n"); }
+let videoStream, mediaRecorder, audioChunks = [], lastImageBlob = null, lastAudioBlob = null;
+
+async function setup() {
+  try {
+    videoStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+    document.getElementById('video').srcObject = videoStream;
+    log("Camera+Mic access granted.");
+  } catch (e) {
+    log("Error getting media: " + e);
+  }
+}
+
+document.getElementById('capture').onclick = () => {
+  const video = document.getElementById('video');
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  canvas.toBlob((blob) => {
+    lastImageBlob = blob;
+    log("Captured frame (" + blob.size + " bytes).");
+  }, 'image/jpeg', 0.9);
+};
+
+document.getElementById('rec').onclick = () => {
+  audioChunks = [];
+  mediaRecorder = new MediaRecorder(videoStream, { mimeType: 'audio/webm' });
+  mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+  mediaRecorder.onstop = () => {
+    lastAudioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+    document.getElementById('playback').src = URL.createObjectURL(lastAudioBlob);
+    log("Recorded audio (" + lastAudioBlob.size + " bytes).");
+  };
+  mediaRecorder.start();
+  document.getElementById('rec').disabled = true;
+  document.getElementById('stop').disabled = false;
+};
+
+document.getElementById('stop').onclick = () => {
+  mediaRecorder.stop();
+  document.getElementById('rec').disabled = false;
+  document.getElementById('stop').disabled = true;
+};
+
+async function postForm(url, fields) {
+  const fd = new FormData();
+  for (const [k,v] of Object.entries(fields)) {
+    fd.append(k, v);
+  }
+  const r = await fetch(url, { method: 'POST', body: fd });
+  const j = await r.json();
+  log(url + " -> " + JSON.stringify(j));
+  return j;
+}
+
+const API = (path) => (location.origin.replace(/:\d+$/, '') + ':8000' + path);
+
+document.getElementById('enrollFace').onclick = async () => {
+  if (!lastImageBlob) return log("Capture image first.");
+  const userId = document.getElementById('userId').value || 'demo';
+  await postForm(API('/enroll/face'), { user_id: userId, image: lastImageBlob });
+};
+
+document.getElementById('enrollVoice').onclick = async () => {
+  if (!lastAudioBlob) return log("Record audio first.");
+  const userId = document.getElementById('userId').value || 'demo';
+  await postForm(API('/enroll/voice'), { user_id: userId, audio: lastAudioBlob });
+};
+
+document.getElementById('verifyFace').onclick = async () => {
+  if (!lastImageBlob) return log("Capture image first.");
+  const userId = document.getElementById('userId').value || 'demo';
+  await postForm(API('/verify/face'), { user_id: userId, image: lastImageBlob });
+};
+
+document.getElementById('verifyVoice').onclick = async () => {
+  if (!lastAudioBlob) return log("Record audio first.");
+  const userId = document.getElementById('userId').value || 'demo';
+  await postForm(API('/verify/voice'), { user_id: userId, audio: lastAudioBlob });
+};
+
+document.getElementById('verifyFusion').onclick = async () => {
+  const userId = document.getElementById('userId').value || 'demo';
+  const fields = { user_id: userId, mode: 'FUSION' };
+  if (lastImageBlob) fields['image'] = lastImageBlob;
+  if (lastAudioBlob) fields['audio'] = lastAudioBlob;
+  await postForm(API('/verify/fusion'), fields);
+};
+
+setup();
+</script>
+</body>
+</html>
