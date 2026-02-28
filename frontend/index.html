@@ -90,6 +90,31 @@ footer {
 </footer>
 
 </div>
+    <script>
+function showMessage(message) {
+    alert(message);
+}
+
+document.querySelectorAll("button")[0].addEventListener("click", function() {
+    showMessage("Face Enrolled Successfully ✅");
+});
+
+document.querySelectorAll("button")[1].addEventListener("click", function() {
+    showMessage("Voice Enrolled Successfully 🎤");
+});
+
+document.querySelectorAll("button")[2].addEventListener("click", function() {
+    showMessage("Face Verified Successfully 🎉");
+});
+
+document.querySelectorAll("button")[3].addEventListener("click", function() {
+    showMessage("Voice Verified Successfully 🔊");
+});
+
+document.querySelectorAll("button")[4].addEventListener("click", function() {
+    showMessage("Fusion Verification Successful 🔥");
+});
+</script>
 
 </body>
 </html>
