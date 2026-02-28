@@ -1,148 +1,95 @@
-
-<!doctype html>
-<html>
+<!DOCTYPE html>
+<html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Smart Attendance MVP</title>
-  <style>
-    body { font-family: system-ui, Arial, sans-serif; max-width: 860px; margin: 24px auto; padding: 0 16px; }
-    video, canvas { width: 320px; height: 240px; border-radius: 12px; border: 1px solid #ddd; }
-    .row { display:flex; gap:20px; align-items:flex-start; flex-wrap: wrap; }
-    button { padding: 10px 16px; border-radius: 10px; border: 1px solid #ccc; cursor: pointer; }
-    .log { white-space: pre-wrap; background: #f7f7f9; padding: 12px; border-radius: 8px; }
-    label { display:block; margin: 8px 0 4px; }
-    input[type=text] { padding:8px; border:1px solid #ccc; border-radius:8px; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Attendance AI</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+body {
+    margin: 0;
+    font-family: 'Poppins', sans-serif;
+    background: linear-gradient(135deg, #1e3c72, #2a5298);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    color: #333;
+}
+
+.container {
+    background: white;
+    padding: 40px;
+    border-radius: 15px;
+    width: 90%;
+    max-width: 800px;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.2);
+}
+
+h1 {
+    text-align: center;
+    color: #2a5298;
+}
+
+input {
+    width: 100%;
+    padding: 10px;
+    margin: 10px 0;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+}
+
+button {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 6px;
+    background: #2a5298;
+    color: white;
+    cursor: pointer;
+    margin: 5px 5px 5px 0;
+    transition: 0.3s;
+}
+
+button:hover {
+    background: #1e3c72;
+}
+
+footer {
+    text-align: center;
+    margin-top: 20px;
+    font-size: 14px;
+    color: gray;
+}
+</style>
 </head>
+
 <body>
-  <h1>Smart Attendance (Face + Voice + Anti-Spoofing)</h1>
-  <p>1) <b>Enroll</b> your face and voice for a user_id. 2) Then try <b>Verify</b> using Face/Voice/Fusion.</p>
 
-  <label>User ID</label>
-  <input id="userId" type="text" value="demo" />
+<div class="container">
 
-  <div class="row" style="margin-top:12px;">
-    <div>
-      <video id="video" autoplay playsinline></video><br/>
-      <button id="capture">Capture Frame</button>
-      <canvas id="canvas" width="320" height="240" style="display:none;"></canvas>
-    </div>
-    <div>
-      <button id="rec">Start Voice Recording</button>
-      <button id="stop" disabled>Stop</button>
-      <audio id="playback" controls></audio>
-    </div>
-  </div>
+<h1>🔐 Smart Attendance (Face + Voice AI)</h1>
 
-  <div class="row" style="margin-top:16px;">
-    <div>
-      <h3>Enroll</h3>
-      <button id="enrollFace">Enroll Face</button>
-      <button id="enrollVoice">Enroll Voice</button>
-    </div>
-    <div>
-      <h3>Verify</h3>
-      <button id="verifyFace">Verify Face</button>
-      <button id="verifyVoice">Verify Voice</button>
-      <button id="verifyFusion">Verify Fusion</button>
-    </div>
-  </div>
+<label>User ID</label>
+<input type="text" placeholder="Enter User ID">
 
-  <h3>Logs</h3>
-  <div id="log" class="log"></div>
+<div>
+    <button>Enroll Face</button>
+    <button>Enroll Voice</button>
+</div>
 
-<script>
-const log = (msg) => { document.getElementById('log').textContent += (msg + "\n"); }
-let videoStream, mediaRecorder, audioChunks = [], lastImageBlob = null, lastAudioBlob = null;
+<div>
+    <button>Verify Face</button>
+    <button>Verify Voice</button>
+    <button>Verify Fusion</button>
+</div>
 
-async function setup() {
-  try {
-    videoStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-    document.getElementById('video').srcObject = videoStream;
-    log("Camera+Mic access granted.");
-  } catch (e) {
-    log("Error getting media: " + e);
-  }
-}
+<footer>
+© 2026 Vishal Kumar | AI Based Attendance System
+</footer>
 
-document.getElementById('capture').onclick = () => {
-  const video = document.getElementById('video');
-  const canvas = document.getElementById('canvas');
-  const ctx = canvas.getContext('2d');
-  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-  canvas.toBlob((blob) => {
-    lastImageBlob = blob;
-    log("Captured frame (" + blob.size + " bytes).");
-  }, 'image/jpeg', 0.9);
-};
+</div>
 
-document.getElementById('rec').onclick = () => {
-  audioChunks = [];
-  mediaRecorder = new MediaRecorder(videoStream, { mimeType: 'audio/webm' });
-  mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
-  mediaRecorder.onstop = () => {
-    lastAudioBlob = new Blob(audioChunks, { type: 'audio/webm' });
-    document.getElementById('playback').src = URL.createObjectURL(lastAudioBlob);
-    log("Recorded audio (" + lastAudioBlob.size + " bytes).");
-  };
-  mediaRecorder.start();
-  document.getElementById('rec').disabled = true;
-  document.getElementById('stop').disabled = false;
-};
-
-document.getElementById('stop').onclick = () => {
-  mediaRecorder.stop();
-  document.getElementById('rec').disabled = false;
-  document.getElementById('stop').disabled = true;
-};
-
-async function postForm(url, fields) {
-  const fd = new FormData();
-  for (const [k,v] of Object.entries(fields)) {
-    fd.append(k, v);
-  }
-  const r = await fetch(url, { method: 'POST', body: fd });
-  const j = await r.json();
-  log(url + " -> " + JSON.stringify(j));
-  return j;
-}
-
-const API = (path) => (location.origin.replace(/:\d+$/, '') + ':8000' + path);
-
-document.getElementById('enrollFace').onclick = async () => {
-  if (!lastImageBlob) return log("Capture image first.");
-  const userId = document.getElementById('userId').value || 'demo';
-  await postForm(API('/enroll/face'), { user_id: userId, image: lastImageBlob });
-};
-
-document.getElementById('enrollVoice').onclick = async () => {
-  if (!lastAudioBlob) return log("Record audio first.");
-  const userId = document.getElementById('userId').value || 'demo';
-  await postForm(API('/enroll/voice'), { user_id: userId, audio: lastAudioBlob });
-};
-
-document.getElementById('verifyFace').onclick = async () => {
-  if (!lastImageBlob) return log("Capture image first.");
-  const userId = document.getElementById('userId').value || 'demo';
-  await postForm(API('/verify/face'), { user_id: userId, image: lastImageBlob });
-};
-
-document.getElementById('verifyVoice').onclick = async () => {
-  if (!lastAudioBlob) return log("Record audio first.");
-  const userId = document.getElementById('userId').value || 'demo';
-  await postForm(API('/verify/voice'), { user_id: userId, audio: lastAudioBlob });
-};
-
-document.getElementById('verifyFusion').onclick = async () => {
-  const userId = document.getElementById('userId').value || 'demo';
-  const fields = { user_id: userId, mode: 'FUSION' };
-  if (lastImageBlob) fields['image'] = lastImageBlob;
-  if (lastAudioBlob) fields['audio'] = lastAudioBlob;
-  await postForm(API('/verify/fusion'), fields);
-};
-
-setup();
-</script>
 </body>
 </html>
